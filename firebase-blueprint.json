@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences and active crop draft for a signed-in FarmEazy user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "hi", "kn"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["farmer", "buyer"]
+        },
+        "listingCrop": {
+          "type": "string",
+          "enum": ["", "tomato", "onion", "potato", "wheat", "paddy", "ragi", "maize", "chilli"]
+        },
+        "listingQtyText": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "listingQuality": {
+          "type": "string",
+          "enum": ["", "good", "medium", "low"]
+        },
+        "listingDistrict": {
+          "type": "string",
+          "enum": ["", "kolar", "mandya", "belagavi", "raichur", "karnal", "ludhiana", "agra", "jaipur"]
+        },
+        "skipped": {
+          "type": "array",
+          "description": "Bounded list of up to 50 buyer need IDs hidden by this farmer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "lang",
+        "mode",
+        "listingCrop",
+        "listingQtyText",
+        "listingQuality",
+        "listingDistrict",
+        "skipped",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BuyerNeed": {
+      "title": "BuyerNeed",
+      "description": "A crop purchase requirement posted by a buyer and shared with farmers.",
+      "type": "object",
+      "properties": {
+        "buyerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "crop": {
+          "type": "string",
+          "enum": ["tomato", "onion", "potato", "wheat", "paddy", "ragi", "maize", "chilli"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "filledQty": {
+          "type": "number"
+        },
+        "quality": {
+          "type": "string",
+          "enum": ["good", "medium", "low"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "district": {
+          "type": "string",
+          "enum": ["kolar", "mandya", "belagavi", "raichur", "karnal", "ludhiana", "agra", "jaipur"]
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "transport": {
+          "type": "string",
+          "enum": ["pickup", "deliver"]
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "lastOrderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "buyerUid",
+        "business",
+        "crop",
+        "quantity",
+        "filledQty",
+        "quality",
+        "price",
+        "district",
+        "date",
+        "transport",
+        "closed",
+        "lastOrderId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A confirmed crop sale from a farmer to a mandi, company buyer, or posted buyer need.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer"
+        },
+        "farmerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "crop": {
+          "type": "string",
+          "enum": ["tomato", "onion", "potato", "wheat", "paddy", "ragi", "maize", "chilli"]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "quality": {
+          "type": "string",
+          "enum": ["good", "medium", "low"]
+        },
+        "district": {
+          "type": "string",
+          "enum": ["kolar", "mandya", "belagavi", "raichur", "karnal", "ludhiana", "agra", "jaipur"]
+        },
+        "buyerId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "needId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "business": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "buyerDistrict": {
+          "type": "string",
+          "enum": ["", "kolar", "mandya", "belagavi", "raichur", "karnal", "ludhiana", "agra", "jaipur"]
+        },
+        "transport": {
+          "type": "string",
+          "enum": ["", "pickup", "deliver"]
+        },
+        "price": {
+          "type": "number"
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "netMoney": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        },
+        "step": {
+          "type": "integer"
+        },
+        "time": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "number",
+        "farmerUid",
+        "buyerUid",
+        "crop",
+        "quantity",
+        "quality",
+        "district",
+        "buyerId",
+        "needId",
+        "business",
+        "buyerDistrict",
+        "transport",
+        "price",
+        "distanceKm",
+        "netMoney",
+        "low",
+        "high",
+        "step",
+        "time",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private preferences, mode, active crop draft, and skipped offer IDs owned strictly by userId."
+    },
+    "/needs/{needId}": {
+      "schema": { "$ref": "#/entities/BuyerNeed" },
+      "description": "Shared buyer crop requirements readable when open or owned by the caller; mutated strictly by buyer owner or atomically by a farmer creating a linked order."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Farmer orders readable only by the farmer owner or the buyer whose cloud need was accepted; step advances monotonically to terminal step 4."
+    }
+  }
+}

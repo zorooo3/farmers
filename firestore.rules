@@ -1,0 +1,297 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global safety net: default deny everything.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable hardened helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isCrop(v) {
+      return v is string && v in ['tomato', 'onion', 'potato', 'wheat', 'paddy', 'ragi', 'maize', 'chilli'];
+    }
+    function isOptionalCrop(v) {
+      return v is string && (v == '' || v in ['tomato', 'onion', 'potato', 'wheat', 'paddy', 'ragi', 'maize', 'chilli']);
+    }
+    function isDistrict(v) {
+      return v is string && v in ['kolar', 'mandya', 'belagavi', 'raichur', 'karnal', 'ludhiana', 'agra', 'jaipur'];
+    }
+    function isOptionalDistrict(v) {
+      return v is string && (v == '' || v in ['kolar', 'mandya', 'belagavi', 'raichur', 'karnal', 'ludhiana', 'agra', 'jaipur']);
+    }
+    function isQuality(v) {
+      return v is string && v in ['good', 'medium', 'low'];
+    }
+    function isOptionalQuality(v) {
+      return v is string && (v == '' || v in ['good', 'medium', 'low']);
+    }
+    function isTransport(v) {
+      return v is string && v in ['pickup', 'deliver'];
+    }
+    function isOptionalTransport(v) {
+      return v is string && (v == '' || v in ['pickup', 'deliver']);
+    }
+    function isSampleNeed(id) {
+      return id in ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'];
+    }
+
+    // --- Validation blueprints (called on both create and update) ---
+    function isValidUser(data) {
+      return data.ownerId is string && isValidId(data.ownerId)
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.lang is string && data.lang in ['en', 'hi', 'kn']
+        && data.mode is string && data.mode in ['farmer', 'buyer']
+        && isOptionalCrop(data.listingCrop)
+        && data.listingQtyText is string && data.listingQtyText.size() <= 8
+        && isOptionalQuality(data.listingQuality)
+        && isOptionalDistrict(data.listingDistrict)
+        && data.skipped is list && data.skipped.size() <= 50
+        && (data.skipped.size() == 0 || (data.skipped[0] is string && data.skipped[0].size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNeed(data) {
+      return data.buyerUid is string && isValidId(data.buyerUid)
+        && data.business is string && data.business.size() >= 2 && data.business.size() <= 40
+        && isCrop(data.crop)
+        && (data.quantity is int || data.quantity is float) && data.quantity >= 0.5 && data.quantity <= 5000
+        && (data.filledQty is int || data.filledQty is float) && data.filledQty >= 0 && data.filledQty <= data.quantity
+        && isQuality(data.quality)
+        && (data.price is int || data.price is float) && data.price >= 100 && data.price <= 50000
+        && isDistrict(data.district)
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && isTransport(data.transport)
+        && data.closed is bool
+        && data.lastOrderId is string && (data.lastOrderId == '' || isValidId(data.lastOrderId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.number is int && data.number >= 1001 && data.number <= 999999999
+        && data.farmerUid is string && isValidId(data.farmerUid)
+        && data.buyerUid is string && (data.buyerUid == '' || isValidId(data.buyerUid))
+        && isCrop(data.crop)
+        && (data.quantity is int || data.quantity is float) && data.quantity >= 0.5 && data.quantity <= 5000
+        && isQuality(data.quality)
+        && isDistrict(data.district)
+        && data.buyerId is string && data.buyerId.size() <= 64
+        && data.needId is string && (data.needId == '' || isValidId(data.needId))
+        && data.business is string && data.business.size() <= 40
+        && isOptionalDistrict(data.buyerDistrict)
+        && isOptionalTransport(data.transport)
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 100000
+        && (data.distanceKm is int || data.distanceKm is float) && data.distanceKm >= 0 && data.distanceKm <= 10000
+        && (data.netMoney is int || data.netMoney is float) && data.netMoney >= -10000000 && data.netMoney <= 500000000
+        && (data.low is int || data.low is float) && data.low >= -10000000 && data.low <= 500000000
+        && (data.high is int || data.high is float) && data.high >= -10000000 && data.high <= 500000000
+        && data.step is int && data.step >= 0 && data.step <= 4
+        && (data.time is int || data.time is float) && data.time >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users (strict owner-only preferences & draft) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll([
+          'ownerId', 'displayName', 'lang', 'mode', 'listingCrop',
+          'listingQtyText', 'listingQuality', 'listingDistrict',
+          'skipped', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'displayName', 'lang', 'mode', 'listingCrop',
+          'listingQtyText', 'listingQuality', 'listingDistrict',
+          'skipped', 'createdAt', 'updatedAt'
+        ])
+        && isValidUser(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'lang', 'mode', 'listingCrop', 'listingQtyText',
+          'listingQuality', 'listingDistrict', 'skipped', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+    }
+
+    // --- Collection: needs (shared buyer requirements) ---
+    match /needs/{needId} {
+      allow get: if isValidId(needId) && isSignedIn()
+        && (existing().buyerUid == request.auth.uid || existing().closed == false);
+
+      allow list: if isSignedIn()
+        && (resource.data.buyerUid == request.auth.uid || resource.data.closed == false);
+
+      allow create: if isVerified()
+        && isValidId(needId)
+        && incoming().keys().hasAll([
+          'buyerUid', 'business', 'crop', 'quantity', 'filledQty', 'quality',
+          'price', 'district', 'date', 'transport', 'closed', 'lastOrderId',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'buyerUid', 'business', 'crop', 'quantity', 'filledQty', 'quality',
+          'price', 'district', 'date', 'transport', 'closed', 'lastOrderId',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidNeed(incoming())
+        && incoming().buyerUid == request.auth.uid
+        && incoming().filledQty == 0
+        && incoming().closed == false
+        && incoming().lastOrderId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(needId)
+        && isValidNeed(incoming())
+        && existing().closed == false
+        && incoming().buyerUid == existing().buyerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Buyer edits open need details
+          (
+            existing().buyerUid == request.auth.uid
+            && incoming().filledQty == existing().filledQty
+            && incoming().closed == false
+            && incoming().lastOrderId == existing().lastOrderId
+            && incoming().quantity >= existing().filledQty
+            && (existing().filledQty == 0 || incoming().crop == existing().crop)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'business', 'crop', 'quantity', 'quality', 'price',
+              'district', 'date', 'transport', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Buyer closes open need (terminal)
+          (
+            existing().buyerUid == request.auth.uid
+            && incoming().closed == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['closed', 'updatedAt'])
+          )
+          ||
+          // Action 3: Farmer atomically accepts part/all of open need alongside a brand-new order
+          (
+            incoming().closed == false
+            && incoming().filledQty > existing().filledQty
+            && incoming().filledQty <= existing().quantity
+            && incoming().lastOrderId != ''
+            && incoming().diff(existing()).affectedKeys().hasOnly(['filledQty', 'lastOrderId', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.farmerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.needId == needId
+            && math.abs(
+              (incoming().filledQty - existing().filledQty)
+              - getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.quantity
+            ) < 0.001
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: orders (farmer sales & accepted buyer offers) ---
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn()
+        && (existing().farmerUid == request.auth.uid
+            || (existing().buyerUid != '' && existing().buyerUid == request.auth.uid));
+
+      allow list: if isSignedIn()
+        && (resource.data.farmerUid == request.auth.uid
+            || (resource.data.buyerUid != '' && resource.data.buyerUid == request.auth.uid));
+
+      allow create: if isVerified()
+        && isValidId(orderId)
+        && incoming().keys().hasAll([
+          'number', 'farmerUid', 'buyerUid', 'crop', 'quantity', 'quality',
+          'district', 'buyerId', 'needId', 'business', 'buyerDistrict',
+          'transport', 'price', 'distanceKm', 'netMoney', 'low', 'high',
+          'step', 'time', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'number', 'farmerUid', 'buyerUid', 'crop', 'quantity', 'quality',
+          'district', 'buyerId', 'needId', 'business', 'buyerDistrict',
+          'transport', 'price', 'distanceKm', 'netMoney', 'low', 'high',
+          'step', 'time', 'createdAt', 'updatedAt'
+        ])
+        && isValidOrder(incoming())
+        && incoming().farmerUid == request.auth.uid
+        && incoming().step == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Standard mandi/company order or sample need order
+          (
+            (incoming().needId == '' || isSampleNeed(incoming().needId))
+            && incoming().buyerUid == ''
+          )
+          ||
+          // Cloud buyer-need order: verify need exists, matches terms, and updates atomically
+          (
+            incoming().needId != ''
+            && !isSampleNeed(incoming().needId)
+            && exists(/databases/$(database)/documents/needs/$(incoming().needId))
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.closed == false
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.buyerUid == incoming().buyerUid
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.crop == incoming().crop
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.price == incoming().price
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.business == incoming().business
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.district == incoming().buyerDistrict
+            && get(/databases/$(database)/documents/needs/$(incoming().needId)).data.transport == incoming().transport
+            && getAfter(/databases/$(database)/documents/needs/$(incoming().needId)).data.lastOrderId == orderId
+          )
+        );
+
+      allow update: if isVerified()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && existing().step < 4
+        && (existing().farmerUid == request.auth.uid || (existing().buyerUid != '' && existing().buyerUid == request.auth.uid))
+        && incoming().farmerUid == existing().farmerUid
+        && incoming().buyerUid == existing().buyerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().step == existing().step + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly(['step', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

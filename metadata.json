@@ -1,0 +1,6 @@
+{
+  "name": "FarmEazy",
+  "description": "FarmEazy compares mandis and buyers after transport and commission, so farmers see the money that reaches their hand.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
