@@ -5,7 +5,7 @@
  * Phones then download the whole new version together and show it on the next visit.
  * On localhost the newest files are always used first, so you can edit freely.
  */
-var CACHE = 'farmeazy-5';
+var CACHE = 'farmeazy-6';
 var FILES = [
   './',
   'css/style.css',

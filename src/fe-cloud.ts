@@ -1,6 +1,8 @@
 import {
+  isSignInWithEmailLink,
   onAuthStateChanged,
-  signInWithPopup,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -18,8 +20,10 @@ import {
   where,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { auth, db, googleProvider } from './firebase';
+import { auth, db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
+
+const EMAIL_KEY = 'fe.emailForSignIn';
 
 const CROPS = new Set(['tomato', 'onion', 'potato', 'wheat', 'paddy', 'ragi', 'maize', 'chilli']);
 const DISTRICTS = new Set(['kolar', 'mandya', 'belagavi', 'raichur', 'karnal', 'ludhiana', 'agra', 'jaipur']);
@@ -368,8 +372,51 @@ const cloudApi = {
   getFarmerOrders: (): CloudOrder[] => mergeFarmerOrders(),
   getBuyerOrders: (): CloudOrder[] => mergeBuyerOrders(),
 
-  signIn: async () => {
-    await signInWithPopup(auth, googleProvider);
+  sendEmailLink: async (rawEmail: string): Promise<void> => {
+    const email = String(rawEmail || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('INVALID_EMAIL');
+    }
+    const redirectUrl = window.location.href.split('#')[0].split('?')[0];
+    await sendSignInLinkToEmail(auth, email, {
+      url: redirectUrl,
+      handleCodeInApp: true,
+    });
+    try {
+      window.localStorage.setItem(EMAIL_KEY, email);
+    } catch {
+      /* ignore storage errors */
+    }
+  },
+
+  needsEmailConfirm: (): boolean => {
+    return isSignInWithEmailLink(auth, window.location.href);
+  },
+
+  completeEmailLink: async (rawEmail?: string): Promise<boolean> => {
+    if (!isSignInWithEmailLink(auth, window.location.href)) return false;
+    let email = String(rawEmail || '').trim().toLowerCase();
+    if (!email) {
+      try {
+        email = window.localStorage.getItem(EMAIL_KEY) || '';
+      } catch {
+        email = '';
+      }
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error('NEED_EMAIL');
+    }
+    await signInWithEmailLink(auth, email, window.location.href);
+    try {
+      window.localStorage.removeItem(EMAIL_KEY);
+    } catch {
+      /* ignore storage errors */
+    }
+    if (window.history && window.history.replaceState) {
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState(null, '', cleanUrl);
+    }
+    return true;
   },
 
   signOut: async () => {
@@ -603,6 +650,18 @@ const cloudApi = {
 };
 
 window.FECloud = cloudApi;
+
+// Automatically finish passwordless sign-in if the user opened an email magic link.
+if (typeof window !== 'undefined' && isSignInWithEmailLink(auth, window.location.href)) {
+  cloudApi.completeEmailLink().catch((err) => {
+    if (err instanceof Error && err.message === 'NEED_EMAIL') {
+      notify('email-link-pending');
+    } else {
+      console.error('Email link sign-in failed:', err);
+      notify('email-link-error');
+    }
+  });
+}
 
 onAuthStateChanged(auth, async (user) => {
   currentUser = user;

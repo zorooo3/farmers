@@ -129,9 +129,22 @@
 
   /* ---------- Cloud labels (EN / HI / KN) ---------- */
   var CLOUD_TEXT = {
-    signIn: { en: 'Sign in with Google', hi: 'Google से साइन इन करें', kn: 'Google ನಿಂದ ಸೈನ್ ಇನ್' },
+    signIn: { en: 'Sign in with email', hi: 'ईमेल से साइन इन करें', kn: 'ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಇನ್' },
     signOut: { en: 'Sign out', hi: 'साइन आउट', kn: 'ಸೈನ್ ಔಟ್' },
     live: { en: 'Live', hi: 'लाइव', kn: 'ಲೈವ್' },
+    emailTitle: { en: 'Sign in with email', hi: 'ईमेल से साइन इन करें', kn: 'ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಇನ್' },
+    emailConfirmTitle: { en: 'Confirm your email', hi: 'अपना ईमेल पुष्टि करें', kn: 'ನಿಮ್ಮ ಇಮೇಲ್ ದೃಢೀಕರಿಸಿ' },
+    emailHelp: { en: 'Enter your email and we will send you a sign-in link. No password needed.', hi: 'अपना ईमेल दर्ज करें, हम आपको साइन-इन लिंक भेजेंगे। पासवर्ड की ज़रूरत नहीं।', kn: 'ನಿಮ್ಮ ಇಮೇಲ್ ನಮೂದಿಸಿ, ನಾವು ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಕಳುಹಿಸುತ್ತೇವೆ. ಪಾಸ್‌ವರ್ಡ್ ಅಗತ್ಯವಿಲ್ಲ.' },
+    emailConfirmHelp: { en: 'Enter the same email address to finish signing in.', hi: 'साइन इन पूरा करने के लिए वही ईमेल दर्ज करें।', kn: 'ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಳಿಸಲು ಅದೇ ಇಮೇಲ್ ನಮೂದಿಸಿ.' },
+    emailLabel: { en: 'Email address', hi: 'ईमेल पता', kn: 'ಇಮೇಲ್ ವಿಳಾಸ' },
+    emailSend: { en: 'Send sign-in link', hi: 'साइन-इन लिंक भेजें', kn: 'ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಕಳುಹಿಸಿ' },
+    emailFinish: { en: 'Finish sign in', hi: 'साइन इन पूरा करें', kn: 'ಸೈನ್ ಇನ್ ಪೂರ್ಣಗೊಳಿಸಿ' },
+    emailCancel: { en: 'Cancel', hi: 'रद्द करें', kn: 'ರದ್ದುಮಾಡಿ' },
+    emailSent: { en: 'Sign-in link sent! Check your inbox (and spam folder) and tap the link.', hi: 'साइन-इन लिंक भेज दिया गया है! अपना इनबॉक्स (और स्पैम फ़ोल्डर) देखें।', kn: 'ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಕಳುಹಿಸಲಾಗಿದೆ! ನಿಮ್ಮ ಇನ್‌ಬಾಕ್ಸ್ (ಮತ್ತು ಸ್ಪ್ಯಾಮ್ ಫೋಲ್ಡರ್) ಪರಿಶೀಲಿಸಿ.' },
+    emailInvalid: { en: 'Please enter a valid email address.', hi: 'कृपया सही ईमेल पता दर्ज करें।', kn: 'ದಯವಿಟ್ಟು ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸವನ್ನು ನಮೂದಿಸಿ.' },
+    emailDisabled: { en: 'Email link sign-in is not enabled yet in Firebase Console.', hi: 'Firebase Console में ईमेल लिंक साइन-इन अभी चालू नहीं है।', kn: 'Firebase Console ನಲ್ಲಿ ಇಮೇಲ್ ಲಿಂಕ್ ಸೈನ್-ಇನ್ ಇನ್ನೂ ಆನ್ ಆಗಿಲ್ಲ.' },
+    emailError: { en: 'Could not send the sign-in link. Please try again.', hi: 'साइन-इन लिंक नहीं भेजा जा सका। फिर से कोशिश करें।', kn: 'ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' },
+    emailLinkBad: { en: 'That sign-in link is invalid or expired. Request a new one.', hi: 'यह साइन-इन लिंक अमान्य या पुराना है। नया लिंक मंगाएँ।', kn: 'ಆ ಸೈನ್-ಇನ್ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ. ಹೊಸ ಲಿಂಕ್ ಪಡೆಯಿರಿ.' },
     cloudError: { en: 'Could not save to the cloud. Please try again.', hi: 'क्लाउड में सेव नहीं हो सका। फिर से कोशिश करें।', kn: 'ಕ್ಲೌಡ್‌ನಲ್ಲಿ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' },
     needGone: { en: 'This offer was just filled or closed.', hi: 'यह ऑर्डर अभी भर गया या बंद हो गया।', kn: 'ಈ ಆಫರ್ ಈಗಷ್ಟೇ ಪೂರ್ಣಗೊಂಡಿದೆ ಅಥವಾ ಮುಚ್ಚಿದೆ.' }
   };

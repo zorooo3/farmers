@@ -529,7 +529,8 @@
     if (!u) {
       return '<div class="account"><button type="button" class="acct-btn" data-do="signIn">' + FE.esc(FE.cloudText('signIn')) + '</button></div>';
     }
-    var short = (u.displayName || u.email || 'Account').split(' ')[0].slice(0, 18);
+    var rawName = u.displayName || (u.email ? u.email.split('@')[0] : 'Account');
+    var short = rawName.split(' ')[0].slice(0, 18);
     return '<div class="account signed-in"><span class="acct-name">' + FE.esc(short) + '</span>' +
       '<button type="button" class="acct-btn out" data-do="signOut">' + FE.esc(FE.cloudText('signOut')) + '</button></div>';
   }

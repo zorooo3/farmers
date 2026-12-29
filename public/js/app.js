@@ -248,13 +248,79 @@
     FE.save();
   }
 
-  var actions = {
-    signIn: function (b) {
-      if (!window.FECloud || b.disabled) return;
-      b.disabled = true;
-      window.FECloud.signIn().catch(function () {
-        b.disabled = false;
+  function closeEmailModal() {
+    var m = $('email-modal');
+    if (m) m.remove();
+  }
+  function openEmailModal(confirmMode, initialMsg) {
+    closeEmailModal();
+    var titleKey = confirmMode ? 'emailConfirmTitle' : 'emailTitle';
+    var helpKey = confirmMode ? 'emailConfirmHelp' : 'emailHelp';
+    var btnKey = confirmMode ? 'emailFinish' : 'emailSend';
+    var wrap = document.createElement('div');
+    wrap.id = 'email-modal';
+    wrap.className = 'auth-backdrop';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'email-modal-title');
+    wrap.innerHTML = '<div class="auth-card panel">' +
+      '<h2 id="email-modal-title">' + FE.esc(FE.cloudText(titleKey)) + '</h2>' +
+      '<p class="auth-help">' + FE.esc(FE.cloudText(helpKey)) + '</p>' +
+      '<form id="email-auth-form" novalidate>' +
+      '<div class="field"><label for="auth-email">' + FE.esc(FE.cloudText('emailLabel')) + '</label>' +
+      '<input id="auth-email" type="email" autocomplete="email" maxlength="120" required placeholder="you@example.com"></div>' +
+      '<p id="auth-msg" class="auth-msg" role="status">' + (initialMsg ? FE.esc(initialMsg) : '') + '</p>' +
+      '<div class="auth-btns">' +
+      '<button type="submit" class="btn main small" id="auth-submit">' + FE.esc(FE.cloudText(btnKey)) + '</button>' +
+      '<button type="button" class="btn line small" id="auth-cancel">' + FE.esc(FE.cloudText('emailCancel')) + '</button>' +
+      '</div></form></div>';
+    document.body.appendChild(wrap);
+    var input = $('auth-email');
+    var msg = $('auth-msg');
+    var btn = $('auth-submit');
+    if (initialMsg) msg.classList.add('err');
+    if (input) input.focus();
+    wrap.addEventListener('click', function (ev) { if (ev.target === wrap) closeEmailModal(); });
+    $('auth-cancel').addEventListener('click', closeEmailModal);
+    $('email-auth-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!window.FECloud || btn.disabled) return;
+      var email = (input.value || '').trim();
+      msg.className = 'auth-msg';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        msg.textContent = FE.cloudText('emailInvalid');
+        msg.classList.add('err');
+        input.focus();
+        return;
+      }
+      btn.disabled = true;
+      var op = confirmMode ? window.FECloud.completeEmailLink(email) : window.FECloud.sendEmailLink(email);
+      op.then(function () {
+        if (confirmMode) {
+          closeEmailModal();
+        } else {
+          msg.textContent = FE.cloudText('emailSent');
+          msg.classList.add('ok');
+          btn.disabled = false;
+        }
+      }).catch(function (err) {
+        btn.disabled = false;
+        var code = (err && err.code) || '';
+        if (code === 'auth/operation-not-allowed') msg.textContent = FE.cloudText('emailDisabled');
+        else if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') msg.textContent = FE.cloudText('emailLinkBad');
+        else msg.textContent = FE.cloudText('emailError');
+        msg.classList.add('err');
       });
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && $('email-modal')) closeEmailModal();
+  });
+
+  var actions = {
+    signIn: function () {
+      if (!window.FECloud) return;
+      openEmailModal(window.FECloud.needsEmailConfirm(), '');
     },
     signOut: function (b) {
       if (!window.FECloud || b.disabled) return;
@@ -598,6 +664,14 @@
   /* Real-time Firebase auth and Firestore updates */
   window.addEventListener('fe:cloud', function (e) {
     var kind = (e.detail && e.detail.kind) || '';
+    if (kind === 'email-link-pending') {
+      openEmailModal(true, '');
+      return;
+    }
+    if (kind === 'email-link-error') {
+      openEmailModal(false, FE.cloudText('emailLinkBad'));
+      return;
+    }
     if (FE.cloudOn()) {
       if (kind === 'orders' || kind === 'auth') state.orders = window.FECloud.getFarmerOrders();
     } else if (kind === 'auth') {
